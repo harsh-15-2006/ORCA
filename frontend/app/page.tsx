@@ -1,159 +1,187 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Wind, Waves, CloudSun, Fish, TriangleAlert, MessageSquare, Activity } from 'lucide-react';
+import { Wind, Waves, CloudSun, ShieldAlert, Fish, TriangleAlert, MapPin, Activity } from 'lucide-react';
 import { useSession } from '@/components/AppShell';
-import { RiskBadge } from '@/components/Panels';
-import { api, formatIST, type RiskLevel } from '@/lib/api';
+import WhyModal from '@/components/WhyModal';
+import { api, formatIST, RISK_COLOR, type OrcaResponse, type RiskLevel } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import { beaufortLabel, douglasLabel } from '@/lib/scales';
 
-interface Snapshot {
-  windKmh: number | null;
-  gustKmh: number | null;
-  waveM: number | null;
-  weather: string | null;
-  risk: RiskLevel | null;
-  confidence: number | null;
-  validTime: string | null;
-  sourcesOk: number;
-  sourcesTotal: number;
-  unavailable: string[];
-}
+// The headline states a CONDITION, never a permission. There is deliberately
+// no "SAFE TO GO" variant — the backend's banned-phrase guard exists for the
+// same reason.
+const STATUS_KEY: Record<RiskLevel, string> = {
+  LOW: 'statusFavourable',
+  MODERATE: 'statusCaution',
+  HIGH: 'statusNotAdvised',
+  CRITICAL: 'statusAvoid',
+};
 
 export default function HomePage() {
   const { lang, place, vessel } = useSession();
-  const [snap, setSnap] = useState<Snapshot | null>(null);
+  const router = useRouter();
+  const [res, setRes] = useState<OrcaResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [whyOpen, setWhyOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setError(null);
-
-    // The dashboard runs the SAME real pipeline as the chat - there is no
-    // separate mock path feeding this page.
+    // Same real pipeline as the chat — there is no separate mock path here.
     api
       .chat(`Sea conditions near ${place.name} now`, { language: lang, vesselClass: vessel })
-      .then((r) => {
-        if (cancelled) return;
-        const f = (k: string) => r.risk?.factors.find((x) => x.key === k) ?? null;
-        const wind = f('wind');
-        const gust = f('gust');
-        const wave = f('wave');
-        const why = r.summary.why.find((w) => w.label.toLowerCase().includes('weather'));
-        setSnap({
-          windKmh: wind?.observed_value ?? null,
-          gustKmh: gust?.observed_value ?? null,
-          waveM: wave?.observed_value ?? null,
-          weather: why?.value ?? null,
-          risk: r.risk?.risk_level ?? null,
-          confidence: r.risk?.confidence.overall ?? null,
-          validTime: r.risk?.valid_time ?? r.generated_at,
-          sourcesOk: r.sources_used.filter((s) => s.available).length,
-          sourcesTotal: r.sources_used.length,
-          unavailable: r.sources_used.filter((s) => !s.available).map((s) => s.source_name),
-        });
-      })
+      .then((r) => !cancelled && setRes(r))
       .catch((e) => !cancelled && setError(e?.message ?? 'Could not reach the ORCA backend.'))
       .finally(() => !cancelled && setLoading(false));
-
     return () => {
       cancelled = true;
     };
   }, [place.latitude, place.longitude, place.name, lang, vessel]);
 
+  const risk = res?.risk ?? null;
+  const level = risk?.risk_level ?? null;
+  const f = (k: string) => risk?.factors.find((x) => x.key === k) ?? null;
+  const wind = f('wind');
+  const wave = f('wave');
+  const gust = f('gust');
+  const weatherWhy = res?.summary.why.find((w) =>
+    ['weather', 'வானிலை', 'मौसम'].some((s) => w.label.toLowerCase().includes(s.toLowerCase()))
+  );
+
   return (
-    <div className="p-4 md:p-6 max-w-6xl mx-auto space-y-5">
+    <div className="p-5 md:p-7 max-w-[1180px] mx-auto space-y-5">
       <div>
-        <h1 className="text-lg font-semibold">{t(lang, 'brand')}</h1>
-        <p className="text-xs text-ink-400">
-          {t(lang, 'brandSub')} · {place.name}
+        <h1 className="text-[19px] font-semibold tracking-tight">{t(lang, 'dashboard')}</h1>
+        <p className="mt-0.5 flex items-center gap-1 text-[11px] text-ink-400">
+          <MapPin className="h-3 w-3" aria-hidden />
+          {place.name}
         </p>
       </div>
 
-      {/* ---- Main status ---- */}
-      <section className="card card-pad">
-        <div className="flex items-start justify-between gap-3 mb-4">
-          <div className="label-xs">{t(lang, 'currentConditions')}</div>
-          {snap?.validTime && (
-            <div className="text-[11px] text-ink-400">
-              {t(lang, 'updated')} {formatIST(snap.validTime)}
-            </div>
-          )}
-        </div>
-
-        {loading && <div className="text-sm text-ink-400 py-6">{t(lang, 'loading')}</div>}
+      {/* ---------------- Primary status ---------------- */}
+      <section className="card px-6 py-7">
+        {loading && (
+          <div className="py-10 text-center text-sm text-ink-400">{t(lang, 'loading')}</div>
+        )}
 
         {error && (
-          <div className="py-4">
+          <div className="py-6">
             <p className="text-sm text-risk-high">{error}</p>
-            <p className="text-xs text-ink-400 mt-1">
-              Start the backend with:{' '}
-              <code className="font-mono text-ink-300">uvicorn app.main:app --port 8000</code>
+            <p className="mt-1.5 text-xs text-ink-400">
+              Start the backend:{' '}
+              <code className="font-mono text-ink-300">
+                uvicorn app.main:app --app-dir backend --port 8000
+              </code>
             </p>
           </div>
         )}
 
-        {snap && !loading && (
+        {res && !loading && (
           <>
-            <div className="flex items-center gap-3 mb-5">
-              {snap.risk && <RiskBadge level={snap.risk} lang={lang} />}
-              {snap.confidence !== null && (
-                <span className="text-xs text-ink-400">
-                  {t(lang, 'confidence')}: {Math.round(snap.confidence * 100)}%
-                </span>
-              )}
+            <div className="text-[11px] text-ink-400">
+              {place.name} ·{' '}
+              {risk?.valid_time ? formatIST(risk.valid_time) : formatIST(res.generated_at)}
             </div>
 
-            <dl className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {level && (
+              <h2
+                className="mt-2 text-[26px] md:text-[32px] font-bold tracking-tight leading-none"
+                style={{ color: RISK_COLOR[level] }}
+              >
+                {t(lang, STATUS_KEY[level])}
+              </h2>
+            )}
+
+            {/* Metrics row — icon over label over value, as in the reference */}
+            <dl className="mt-7 grid grid-cols-2 md:grid-cols-4 gap-6">
+              <Metric
+                Icon={CloudSun}
+                label={t(lang, 'weather')}
+                value={weatherWhy?.value ?? '—'}
+              />
               <Metric
                 Icon={Wind}
                 label={t(lang, 'wind')}
-                value={snap.windKmh !== null ? `${snap.windKmh.toFixed(0)} km/h` : '—'}
-                sub={snap.windKmh !== null ? beaufortLabel(snap.windKmh) : t(lang, 'unavailable')}
+                value={wind?.observed_value != null ? `${wind.observed_value.toFixed(0)} km/h` : '—'}
+                sub={wind?.observed_value != null ? beaufortLabel(wind.observed_value) : undefined}
               />
               <Metric
                 Icon={Waves}
                 label={t(lang, 'waves')}
-                value={snap.waveM !== null ? `${snap.waveM.toFixed(2)} m` : '—'}
-                sub={snap.waveM !== null ? douglasLabel(snap.waveM) : t(lang, 'unavailable')}
+                value={wave?.observed_value != null ? `${wave.observed_value.toFixed(2)} m` : '—'}
+                sub={wave?.observed_value != null ? douglasLabel(wave.observed_value) : undefined}
               />
               <Metric
-                Icon={CloudSun}
-                label={t(lang, 'weather')}
-                value={snap.weather ?? '—'}
-                sub={snap.gustKmh !== null ? `Gusts ${snap.gustKmh.toFixed(0)} km/h` : ''}
-              />
-              <Metric
-                Icon={Activity}
-                label={t(lang, 'sources')}
-                value={`${snap.sourcesOk} / ${snap.sourcesTotal}`}
-                sub={snap.unavailable.length ? `${snap.unavailable.length} unavailable` : 'all available'}
+                Icon={ShieldAlert}
+                label={t(lang, 'risk')}
+                value={level ? t(lang, `risk${level}`) : '—'}
+                valueColor={level ? RISK_COLOR[level] : undefined}
+                sub={
+                  risk
+                    ? `${t(lang, 'confidence')} ${Math.round(risk.confidence.overall * 100)}%`
+                    : undefined
+                }
               />
             </dl>
 
-            {snap.unavailable.length > 0 && (
-              <p className="mt-4 pt-3 border-t border-navy-700 text-[11px] text-amber-400/90">
-                Unavailable, so confidence is reduced: {snap.unavailable.join(', ')}.
-              </p>
-            )}
+            <div className="mt-7 flex flex-wrap items-center gap-2">
+              <button
+                className="btn btn-primary py-1.5 px-4 text-xs tracking-wide"
+                onClick={() => setWhyOpen(true)}
+                disabled={!risk}
+              >
+                {t(lang, 'whyBtn')}
+              </button>
+              <button
+                className="btn py-1.5 px-4 text-xs"
+                onClick={() => router.push('/ask')}
+              >
+                {t(lang, 'askMore')}
+              </button>
+
+              {gust?.observed_value != null && (
+                <span className="ml-auto text-[11px] text-ink-400">
+                  {t(lang, 'gusts')} {gust.observed_value.toFixed(0)} km/h
+                </span>
+              )}
+            </div>
+
+            {/* Sources actually available, stated plainly */}
+            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-navy-700 pt-3 text-[11px] text-ink-400">
+              <span className="flex items-center gap-1.5">
+                <Activity className="h-3 w-3" aria-hidden />
+                {res.sources_used.filter((s) => s.available).length}/{res.sources_used.length}{' '}
+                {t(lang, 'sources')}
+              </span>
+              {res.sources_used
+                .filter((s) => !s.available)
+                .slice(0, 2)
+                .map((s) => (
+                  <span key={s.source_id} className="text-amber-400/90">
+                    {s.source_name} — {t(lang, 'unavailable')}
+                  </span>
+                ))}
+            </div>
           </>
         )}
       </section>
 
-      {/* ---- Quick actions ---- */}
-      <section>
-        <h2 className="label-xs mb-2">{t(lang, 'quickActions')}</h2>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <Action href="/ask" Icon={MessageSquare} label={t(lang, 'checkSeaSafety')} />
-          <Action href="/fishing-zones" Icon={Fish} label={t(lang, 'findFishingAreas')} />
-          <Action href="/alerts" Icon={TriangleAlert} label={t(lang, 'viewNearbyAlerts')} />
-          <Action href="/sea-conditions" Icon={Waves} label={t(lang, 'checkSeaConditions')} />
-        </div>
-      </section>
+      {/* ---------------- Quick access ---------------- */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Quick href="/fishing-zones" Icon={Fish} label={t(lang, 'bestFishingZones')} />
+        <Quick href="/alerts" Icon={TriangleAlert} label={t(lang, 'navAlerts')} />
+        <Quick href="/sea-conditions" Icon={Waves} label={t(lang, 'checkSeaConditions')} />
+        <Quick href="/sources" Icon={Activity} label={t(lang, 'sourcesTitle')} />
+      </div>
+
+      {whyOpen && res && (
+        <WhyModal lang={lang} response={res} onClose={() => setWhyOpen(false)} />
+      )}
     </div>
   );
 }
@@ -163,34 +191,45 @@ function Metric({
   label,
   value,
   sub,
+  valueColor,
 }: {
   Icon: React.ElementType;
   label: string;
   value: string;
   sub?: string;
+  valueColor?: string;
 }) {
   return (
-    <div>
-      <dt className="flex items-center gap-1.5 text-[11px] text-ink-400 mb-1">
-        <Icon className="h-3.5 w-3.5" aria-hidden />
-        {label}
-      </dt>
-      <dd>
-        <div className="text-base font-medium">{value}</div>
-        {sub && <div className="text-[11px] text-ink-400">{sub}</div>}
+    <div className="text-center">
+      <Icon className="mx-auto h-4 w-4 text-teal-400" aria-hidden />
+      <dt className="mt-1.5 text-[10px] uppercase tracking-wider text-ink-400">{label}</dt>
+      <dd
+        className="mt-1 text-[15px] font-medium leading-tight"
+        style={valueColor ? { color: valueColor } : undefined}
+      >
+        {value}
       </dd>
+      {sub && <dd className="mt-0.5 text-[10px] text-ink-400 leading-tight">{sub}</dd>}
     </div>
   );
 }
 
-function Action({ href, Icon, label }: { href: string; Icon: React.ElementType; label: string }) {
+function Quick({
+  href,
+  Icon,
+  label,
+}: {
+  href: string;
+  Icon: React.ElementType;
+  label: string;
+}) {
   return (
     <Link
       href={href}
-      className="card card-pad hover:bg-navy-850 transition-colors flex items-center gap-3"
+      className="card px-4 py-5 hover:border-navy-600 hover:bg-navy-850 transition-colors"
     >
-      <Icon className="h-4 w-4 text-teal-400 shrink-0" aria-hidden />
-      <span className="text-sm">{label}</span>
+      <Icon className="h-4 w-4 text-teal-400" aria-hidden />
+      <div className="mt-3 text-[13px] font-medium">{label}</div>
     </Link>
   );
 }

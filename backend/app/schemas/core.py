@@ -304,6 +304,14 @@ class RiskFactor(BaseModel):
     unit: str | None = None
     basis: str = Field(..., description="Which documented threshold band produced this score")
     provenance: Provenance | None = None
+    # Explicit threshold so the UI can render "Observed X · Threshold Y" without
+    # parsing prose out of `basis`. Taken from thresholds.toml for the active
+    # vessel profile, so what the user sees is the number the engine used.
+    threshold_value: float | None = None
+    threshold_label: str | None = None
+    band: RiskLevel | None = Field(
+        default=None, description="This factor's own severity, independent of the overall level"
+    )
 
 
 class DataFreshness(BaseModel):

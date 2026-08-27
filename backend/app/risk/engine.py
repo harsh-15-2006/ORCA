@@ -109,6 +109,12 @@ def _profile(vessel_class: VesselClass) -> str:
     )
 
 
+
+def _factor_band(score: float) -> RiskLevel:
+    """A factor's own severity, so the UI can badge each row individually."""
+    return _band(score)
+
+
 def _wave_factor(value: float | None, vessel_class: VesselClass) -> RiskFactor | None:
     if value is None:
         return None
@@ -129,6 +135,9 @@ def _wave_factor(value: float | None, vessel_class: VesselClass) -> RiskFactor |
         observed_value=value,
         unit="m",
         basis=basis,
+        threshold_value=float(band["hard_high_m"]),
+        threshold_label=f"{band['hard_high_m']} m (high)",
+        band=_factor_band(score),
     )
 
 
@@ -152,6 +161,9 @@ def _wind_factor(value: float | None, vessel_class: VesselClass) -> RiskFactor |
         observed_value=value,
         unit="km/h",
         basis=basis,
+        threshold_value=float(band["hard_high_kmh"]),
+        threshold_label=f"{band['hard_high_kmh']} km/h (high)",
+        band=_factor_band(score),
     )
 
 
@@ -177,6 +189,9 @@ def _gust_factor(value: float | None, vessel_class: VesselClass) -> RiskFactor |
         observed_value=value,
         unit="km/h",
         basis=basis,
+        threshold_value=float(band["hard_high_kmh"]) + shift,
+        threshold_label=f"{float(band['hard_high_kmh']) + shift:.0f} km/h (high)",
+        band=_factor_band(score),
     )
 
 
@@ -215,6 +230,8 @@ def _weather_factor(code: float | None, precip: float | None) -> RiskFactor | No
         observed_value=float(code) if code is not None else precip,
         unit="wmo_code" if code is not None else "mm",
         basis="; ".join(basis_parts) if basis_parts else "No adverse weather code reported",
+        threshold_label="Thunderstorm / heavy precipitation",
+        band=_factor_band(score),
     )
 
 
@@ -233,6 +250,9 @@ def _current_factor(value: float | None) -> RiskFactor | None:
         observed_value=value,
         unit="km/h",
         basis=f"Surface current {value:.1f} km/h scored on the documented current anchors.",
+        threshold_value=float(band["anchors_kmh"][2]),
+        threshold_label=f"{band['anchors_kmh'][2]} km/h",
+        band=_factor_band(score),
     )
 
 
@@ -274,6 +294,8 @@ def _spatial_factor(geo: GeospatialCheck | None) -> tuple[RiskFactor | None, lis
             observed_value=None,
             unit=None,
             basis=basis,
+            threshold_label="No overlap with mapped restricted areas",
+            band=_factor_band(score),
         ),
         warnings,
     )

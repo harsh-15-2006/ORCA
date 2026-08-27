@@ -30,6 +30,9 @@ export interface RiskFactor {
   observed_value: number | null;
   unit: string | null;
   basis: string;
+  threshold_value: number | null;
+  threshold_label: string | null;
+  band: RiskLevel | null;
 }
 
 export interface ConfidenceBreakdown {
