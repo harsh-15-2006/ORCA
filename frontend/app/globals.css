@@ -1,0 +1,70 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+
+html, body { height: 100%; }
+
+body {
+  @apply bg-navy-950 text-ink-100 antialiased;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* Visible keyboard focus everywhere - accessibility requirement. */
+:focus-visible {
+  outline: 2px solid #4fd1c5;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@layer components {
+  .card {
+    @apply bg-navy-900 border border-navy-700 rounded-card;
+  }
+  .card-pad { @apply p-4; }
+  .label-xs {
+    @apply text-[11px] uppercase tracking-wider text-ink-400 font-medium;
+  }
+  .btn {
+    @apply inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium
+           transition-colors border border-navy-600 bg-navy-800 text-ink-100
+           hover:bg-navy-700 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-primary {
+    @apply bg-teal-600 border-teal-500 text-white hover:bg-teal-500;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-navy-600
+           bg-navy-800 px-2.5 py-1 text-xs text-ink-200;
+  }
+  .input {
+    @apply w-full rounded-md bg-navy-850 border border-navy-600 px-3 py-2 text-sm
+           text-ink-100 placeholder:text-ink-400 focus:border-teal-500 outline-none;
+  }
+}
+
+/* Scrollbars that suit a dense operational UI */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: #0b1420; }
+::-webkit-scrollbar-thumb { background: #263a51; border-radius: 6px; }
+::-webkit-scrollbar-thumb:hover { background: #33506e; }
+
+/* MapLibre overrides to match the dark operational palette */
+.maplibregl-popup-content {
+  background: #0f1a28 !important;
+  color: #e9eef5 !important;
+  border: 1px solid #263a51;
+  border-radius: 10px;
+  padding: 12px 14px !important;
+  font-size: 12px;
+}
+.maplibregl-popup-tip { border-top-color: #0f1a28 !important; border-bottom-color: #0f1a28 !important; }
+.maplibregl-ctrl-group { background: #132132 !important; border: 1px solid #263a51 !important; }
+.maplibregl-ctrl-group button { filter: invert(0.85); }
+.maplibregl-ctrl-attrib { background: rgba(11,20,32,0.85) !important; }
+.maplibregl-ctrl-attrib a { color: #94a3b8 !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

@@ -1,0 +1,16 @@
+{
+  "layer_id": "india_eez",
+  "name": "Marine Regions - Indian Exclusive Economic Zone",
+  "source_url": "https://geo.vliz.be/geoserver/MarineRegions/wfs?service=WFS&version=1.0.0&request=GetFeature&typeName=MarineRegions:eez&outputFormat=application/json&CQL_FILTER=territory1%3D%27India%27",
+  "downloaded_at": "2026-08-26T17:32:00.726375+00:00",
+  "raw_bytes": 1851734,
+  "sha256": "8f447236f243d37d7e3ac49dc4ac9b805a431dcf64c08dad418ae76556cb3f17",
+  "licence": "CC-BY 4.0 - attribution required",
+  "attribution": "Flanders Marine Institute. Maritime Boundaries Geodatabase: Exclusive Economic Zones. Available online at marineregions.org",
+  "geometry_type": "MultiPolygon",
+  "feature_count": 1,
+  "dataset_version": "MRGID 8480",
+  "is_live": false,
+  "authority": "static reference dataset - indicative only, not a legal boundary, not for navigation",
+  "notes": "Indicative 200 NM EEZ limit used for boundary-proximity warnings. Carries no legal status. ORCA never states a legal conclusion from this layer."
+}

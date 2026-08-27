@@ -1,0 +1,16 @@
+{
+  "layer_id": "india_coastline",
+  "name": "Natural Earth 10m Physical Coastline (clipped to the Indian region)",
+  "source_url": "https://naciscdn.org/naturalearth/10m/physical/ne_10m_coastline.zip",
+  "downloaded_at": "2026-08-26T17:31:42.940573+00:00",
+  "raw_bytes": 3069451,
+  "sha256": "bfa04cdbcbef07ef90dfca1dabb48062eca29900a113df0f389303e255484017",
+  "licence": "Public domain",
+  "attribution": "Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com",
+  "geometry_type": "LineString/MultiLineString",
+  "feature_count": 154,
+  "dataset_version": "5.0.0-pre9",
+  "is_live": false,
+  "authority": "static reference dataset - indicative only, not a legal boundary, not for navigation",
+  "notes": "Cartographic coastline for distance-to-shore estimates. Generalised at 10m scale; NOT a survey shoreline and NOT suitable for navigation."
+}

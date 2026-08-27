@@ -1,0 +1,29 @@
+{
+  "gazetteer_version": "1.0.0",
+  "note": "Curated Indian coastal locations with Tamil and Hindi names, so ORCA can resolve a place offline and in any of its three languages before falling back to the Open-Meteo geocoding API. Coordinates are the town/landing-centre position in WGS84; ORCA nudges them seaward using the EEZ layer before any marine query.",
+  "locations": [
+    {"id": "chennai", "en": "Chennai", "ta": "சென்னை", "hi": "चेन्नई", "lat": 13.0827, "lon": 80.2707, "state": "Tamil Nadu", "coast": "east", "aliases": ["madras", "chennai port", "marina"]},
+    {"id": "nagapattinam", "en": "Nagapattinam", "ta": "நாகப்பட்டினம்", "hi": "नागपट्टिनम", "lat": 10.76377, "lon": 79.84313, "state": "Tamil Nadu", "coast": "east", "aliases": ["nagai", "negapatam"]},
+    {"id": "rameswaram", "en": "Rameswaram", "ta": "இராமேஸ்வரம்", "hi": "रामेश्वरम", "lat": 9.2885, "lon": 79.31271, "state": "Tamil Nadu", "coast": "east", "aliases": ["rameshwaram", "ramesvaram", "pamban"]},
+    {"id": "thoothukudi", "en": "Thoothukudi", "ta": "தூத்துக்குடி", "hi": "थूथुकुडी", "lat": 8.7642, "lon": 78.1348, "state": "Tamil Nadu", "coast": "east", "aliases": ["tuticorin", "tuty"]},
+    {"id": "kanyakumari", "en": "Kanyakumari", "ta": "கன்னியாகுமரி", "hi": "कन्याकुमारी", "lat": 8.0883, "lon": 77.5385, "state": "Tamil Nadu", "coast": "south", "aliases": ["cape comorin"]},
+    {"id": "cuddalore", "en": "Cuddalore", "ta": "கடலூர்", "hi": "कडलूर", "lat": 11.748, "lon": 79.7714, "state": "Tamil Nadu", "coast": "east", "aliases": ["kadalur"]},
+    {"id": "puducherry", "en": "Puducherry", "ta": "புதுச்சேரி", "hi": "पुडुचेरी", "lat": 11.9416, "lon": 79.8083, "state": "Puducherry", "coast": "east", "aliases": ["pondicherry", "pondy"]},
+    {"id": "karaikal", "en": "Karaikal", "ta": "காரைக்கால்", "hi": "कारैकाल", "lat": 10.9254, "lon": 79.8380, "state": "Puducherry", "coast": "east", "aliases": []},
+    {"id": "mahabalipuram", "en": "Mahabalipuram", "ta": "மகபலிபுரம்", "hi": "महाबलीपुरम", "lat": 12.6208, "lon": 80.1945, "state": "Tamil Nadu", "coast": "east", "aliases": ["mamallapuram"]},
+    {"id": "kochi", "en": "Kochi", "ta": "கொச்சி", "hi": "कोच्चि", "lat": 9.9312, "lon": 76.2673, "state": "Kerala", "coast": "west", "aliases": ["cochin", "ernakulam"]},
+    {"id": "kozhikode", "en": "Kozhikode", "ta": "கோழிக்கோடு", "hi": "कोझिकोड", "lat": 11.2588, "lon": 75.7804, "state": "Kerala", "coast": "west", "aliases": ["calicut"]},
+    {"id": "thiruvananthapuram", "en": "Thiruvananthapuram", "ta": "திருவனந்தபுரம்", "hi": "तिरुवनंतपुरम", "lat": 8.5241, "lon": 76.9366, "state": "Kerala", "coast": "west", "aliases": ["trivandrum", "vizhinjam"]},
+    {"id": "visakhapatnam", "en": "Visakhapatnam", "ta": "விஶாகப்பட்டினம்", "hi": "विशाखापत्तनम", "lat": 17.6868, "lon": 83.2185, "state": "Andhra Pradesh", "coast": "east", "aliases": ["vizag", "vishakhapatnam"]},
+    {"id": "kakinada", "en": "Kakinada", "ta": "காகிநாடா", "hi": "काकिनाडा", "lat": 16.9891, "lon": 82.2475, "state": "Andhra Pradesh", "coast": "east", "aliases": []},
+    {"id": "mumbai", "en": "Mumbai", "ta": "மும்பை", "hi": "मुंबई", "lat": 18.9388, "lon": 72.8354, "state": "Maharashtra", "coast": "west", "aliases": ["bombay", "sassoon dock"]},
+    {"id": "ratnagiri", "en": "Ratnagiri", "ta": "ரத்னகிரி", "hi": "रत्नागिरी", "lat": 16.9902, "lon": 73.3120, "state": "Maharashtra", "coast": "west", "aliases": []},
+    {"id": "panaji", "en": "Panaji", "ta": "பணஜி", "hi": "पणजी", "lat": 15.4909, "lon": 73.8278, "state": "Goa", "coast": "west", "aliases": ["panjim", "goa"]},
+    {"id": "mangaluru", "en": "Mangaluru", "ta": "மங்களூரு", "hi": "मंगलुरु", "lat": 12.9141, "lon": 74.8560, "state": "Karnataka", "coast": "west", "aliases": ["mangalore"]},
+    {"id": "porbandar", "en": "Porbandar", "ta": "போர்பந்தர்", "hi": "पोरबंदर", "lat": 21.6417, "lon": 69.6293, "state": "Gujarat", "coast": "west", "aliases": []},
+    {"id": "veraval", "en": "Veraval", "ta": "வேராவல்", "hi": "वेरावल", "lat": 20.9070, "lon": 70.3679, "state": "Gujarat", "coast": "west", "aliases": []},
+    {"id": "paradip", "en": "Paradip", "ta": "பரதீப்", "hi": "पारादीप", "lat": 20.3169, "lon": 86.6094, "state": "Odisha", "coast": "east", "aliases": ["paradeep"]},
+    {"id": "digha", "en": "Digha", "ta": "திகா", "hi": "दीघा", "lat": 21.6270, "lon": 87.5090, "state": "West Bengal", "coast": "east", "aliases": []},
+    {"id": "port_blair", "en": "Port Blair", "ta": "போர்ட் ப்ளேர்", "hi": "पोर्ट ब्लेयर", "lat": 11.6234, "lon": 92.7265, "state": "Andaman and Nicobar Islands", "coast": "island", "aliases": ["andaman"]}
+  ]
+}

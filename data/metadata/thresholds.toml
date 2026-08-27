@@ -1,0 +1,305 @@
+##############################################################################
+# ORCA deterministic engine configuration
+#
+# READ THIS BEFORE CHANGING ANY NUMBER.
+#
+# Provenance of the numbers in this file
+# --------------------------------------
+# ORCA must never invent a scientific threshold. Every band below is either:
+#
+#   (a) taken directly from a published international standard, cited inline; or
+#   (b) an ORCA *operational policy* choice, explicitly labelled as such.
+#
+# Category (b) values are NOT official advisories and are NOT claimed to come
+# from IMD, INCOIS, the Indian Coast Guard, or any government body. They are
+# ORCA's own configurable decision policy, anchored to the standards in (a).
+# Operators are expected to tune them to local craft and local practice.
+#
+# Cited standards
+# ---------------
+# BEAUFORT  : Beaufort wind force scale (WMO). Force bands used here, in km/h:
+#             F0 <1, F1 1-5, F2 6-11, F3 12-19, F4 20-28, F5 29-38, F6 39-49,
+#             F7 50-61, F8 62-74, F9 75-88, F10 89-102, F11 103-117, F12 >=118.
+# DOUGLAS   : WMO Douglas sea state / significant wave height, in metres:
+#             0 calm-glassy 0; 1 calm-rippled 0-0.1; 2 smooth 0.1-0.5;
+#             3 slight 0.5-1.25; 4 moderate 1.25-2.5; 5 rough 2.5-4;
+#             6 very rough 4-6; 7 high 6-9; 8 very high 9-14; 9 phenomenal >14.
+#
+# Units are SI and explicit. Wave height = significant wave height, metres.
+# Wind = 10 m wind, km/h. Distances = km. Temperature = degrees Celsius.
+##############################################################################
+
+[meta]
+config_version = "1.0.0"
+last_reviewed = "2026-08-26"
+
+##############################################################################
+# RISK ENGINE
+##############################################################################
+
+[risk]
+# Overall risk band cut-points on the 0-100 composite score.
+# ORCA operational policy. Deliberately conservative: safety dominates
+# convenience, so the LOW band is narrow.
+band_low_max = 25.0
+band_moderate_max = 50.0
+band_high_max = 75.0
+# >= band_high_max is CRITICAL
+
+# Relative weights of each risk sub-factor in the composite score.
+# ORCA operational policy. Waves and wind dominate because they are the
+# dominant capsize/swamping drivers for small coastal craft.
+[risk.weights]
+wave = 0.30
+wind = 0.25
+gust = 0.15
+weather = 0.15
+current = 0.05
+restricted_zone = 0.10
+
+# --- Wave risk -------------------------------------------------------------
+# Anchored to DOUGLAS sea state. ORCA maps significant wave height to a 0-100
+# sub-score by piecewise-linear interpolation between these anchor points.
+#
+# Rationale for the small-craft profile: Douglas 3 ("slight", 0.5-1.25 m) is
+# the practical working ceiling for many small traditional craft, so the
+# sub-score climbs steeply through that band; Douglas 5 ("rough", >2.5 m) is
+# treated as effectively prohibitive.
+[risk.wave.small_traditional]
+anchors_m     = [0.0, 0.5, 1.25, 2.0, 2.5, 4.0]
+anchors_score = [0.0, 15.0, 45.0, 75.0, 90.0, 100.0]
+# Any wave height at or above this forces risk level to at least HIGH.
+hard_high_m = 2.0
+# Any wave height at or above this forces CRITICAL.
+hard_critical_m = 2.5
+
+[risk.wave.mechanized]
+anchors_m     = [0.0, 1.25, 2.5, 4.0, 6.0, 9.0]
+anchors_score = [0.0, 15.0, 45.0, 75.0, 90.0, 100.0]
+hard_high_m = 4.0
+hard_critical_m = 6.0
+
+# --- Wind risk -------------------------------------------------------------
+# Anchored to BEAUFORT. Small-craft profile treats F5 (29-38 km/h) as the
+# onset of serious difficulty and F7 (50-61 km/h) as prohibitive.
+[risk.wind.small_traditional]
+anchors_kmh   = [0.0, 19.0, 28.0, 38.0, 49.0, 61.0]
+anchors_score = [0.0, 15.0, 40.0, 70.0, 90.0, 100.0]
+hard_high_kmh = 38.0
+hard_critical_kmh = 50.0
+
+[risk.wind.mechanized]
+anchors_kmh   = [0.0, 28.0, 38.0, 49.0, 61.0, 74.0]
+anchors_score = [0.0, 15.0, 40.0, 70.0, 90.0, 100.0]
+hard_high_kmh = 49.0
+hard_critical_kmh = 62.0
+
+# --- Gust risk -------------------------------------------------------------
+# Gusts scored on the same Beaufort anchors as sustained wind but shifted one
+# band higher, since short-duration gusts are survivable at speeds that
+# sustained wind would not be. ORCA operational policy.
+[risk.gust]
+shift_kmh = 11.0
+
+# --- Weather risk ----------------------------------------------------------
+# WMO weather codes as returned by Open-Meteo `weather_code`.
+# Score is assigned by category. ORCA operational policy; the code-to-category
+# mapping itself follows the WMO 4677-derived table Open-Meteo documents.
+[risk.weather]
+thunderstorm_codes = [95, 96, 99]
+thunderstorm_score = 100.0
+heavy_precip_codes = [65, 67, 75, 82, 86]
+heavy_precip_score = 70.0
+moderate_precip_codes = [61, 63, 66, 71, 73, 80, 81, 85]
+moderate_precip_score = 40.0
+light_precip_codes = [51, 53, 55, 56, 57]
+light_precip_score = 20.0
+fog_codes = [45, 48]
+fog_score = 45.0
+clear_or_cloud_score = 5.0
+# Precipitation rate that on its own is treated as heavy, mm/h.
+heavy_precip_mm_per_h = 7.6
+
+# --- Current risk ----------------------------------------------------------
+# ORCA operational policy. Surface currents above ~3.7 km/h (~2 knots) make
+# station-keeping and return transit materially harder for small craft.
+[risk.current]
+anchors_kmh   = [0.0, 1.9, 3.7, 5.6, 9.3]
+anchors_score = [0.0, 10.0, 35.0, 65.0, 100.0]
+
+# --- Spatial / boundary risk ----------------------------------------------
+# ORCA operational policy. These drive warnings, not legal conclusions.
+[risk.spatial]
+# Inside a restricted / protected polygon.
+inside_restricted_score = 100.0
+# Within this distance of a restricted polygon edge, warn.
+restricted_proximity_warn_km = 5.0
+restricted_proximity_score = 50.0
+# Within this distance of the EEZ outer limit, warn about boundary proximity.
+eez_proximity_warn_km = 20.0
+eez_proximity_score = 60.0
+# Outside the national EEZ entirely.
+outside_eez_score = 100.0
+
+##############################################################################
+# DATA CONFIDENCE ENGINE
+#
+# "Data confidence" is NOT model confidence and is NEVER produced by an LLM.
+# It is computed from measurable properties of the retrieved evidence.
+##############################################################################
+
+[confidence]
+# Relative weights of each confidence component.
+[confidence.weights]
+availability = 0.30      # fraction of planned sources that actually returned
+completeness = 0.20      # fraction of required variables present and non-null
+freshness = 0.20         # age of data vs the source's expected update cadence
+temporal_relevance = 0.10 # gap between requested time and nearest data time
+spatial_relevance = 0.10  # distance from requested point to the data grid point
+agreement = 0.10          # cross-source agreement where two sources overlap
+
+[confidence.freshness]
+# Age (hours) at which a source's freshness component decays to zero, by
+# evidence kind. ORCA operational policy, chosen to match each product's
+# real publication cadence.
+forecast_full_h = 6.0
+forecast_zero_h = 48.0
+model_derived_observation_full_h = 36.0
+model_derived_observation_zero_h = 240.0
+satellite_composite_full_h = 720.0     # 30 d - a monthly composite is fresh for a month
+satellite_composite_zero_h = 2160.0    # 90 d
+static_reference_dataset_full_h = 87600.0  # 10 y - static layers do not go stale quickly
+
+[confidence.spatial]
+# Distance (km) from the requested point to the returned grid cell at which
+# the spatial-relevance component decays to zero.
+full_km = 5.0
+zero_km = 50.0
+
+[confidence.temporal]
+# Gap (hours) between requested valid-time and nearest available data time.
+full_h = 1.0
+zero_h = 24.0
+
+[confidence.agreement]
+# Cross-source SST agreement. Open-Meteo Marine SST vs NOAA Blended SST.
+# Verified 2026-08-26 near Chennai: 29.4-29.5 vs 29.41 degC, i.e. ~0.1 degC.
+sst_full_agreement_degc = 0.5
+sst_zero_agreement_degc = 3.0
+
+# Reported data confidence is capped when key sources are missing, so a
+# result built on one source can never look as trustworthy as a corroborated one.
+[confidence.caps]
+single_source_max = 0.55
+no_ocean_data_max = 0.60
+missing_geospatial_max = 0.85
+
+##############################################################################
+# ORCA-DERIVED POTENTIAL FISHING ZONE INDICATOR
+#
+# THIS IS NOT AN INCOIS ADVISORY AND MUST NEVER BE PRESENTED AS ONE.
+#
+# Methodology is inspired by the publicly described PFZ approach of combining
+# sea surface temperature, chlorophyll-a and thermal-front information. The
+# specific weights and bands below are ORCA's own transparent, configurable
+# choices - they are NOT calibrated against fish catch data and carry no
+# official standing.
+##############################################################################
+
+[pfz]
+# If fewer than this fraction of candidate cells have valid ocean data,
+# ORCA refuses to produce a zone and reports insufficient data instead.
+min_valid_data_fraction = 0.25
+# Minimum number of valid ocean observations required at all.
+min_valid_cells = 4
+
+[pfz.weights]
+chlorophyll = 0.40
+sst_band = 0.25
+sst_front = 0.35
+
+[pfz.chlorophyll]
+# Chlorophyll-a suitability, mg m^-3, scored by piecewise-linear interpolation.
+# Rationale: very low chl indicates oligotrophic water with little forage;
+# moderate chl indicates productive water; very high coastal chl often marks
+# turbid river plumes rather than good fishing, so the curve falls again.
+# ORCA operational policy, informed by the observed 0.126-10.26 mg m^-3 range
+# measured near Chennai on 2026-08-26.
+anchors_mg_m3 = [0.0, 0.10, 0.30, 1.00, 3.00, 8.00, 20.0]
+anchors_score = [0.0, 10.0, 55.0, 100.0, 85.0, 40.0, 10.0]
+
+[pfz.sst_band]
+# Absolute SST suitability, degrees Celsius. Broad tropical band for Indian
+# coastal waters; deliberately gentle because absolute SST is a much weaker
+# predictor than fronts. ORCA operational policy.
+anchors_degc  = [22.0, 25.0, 27.0, 30.0, 31.5, 33.0]
+anchors_score = [10.0, 60.0, 100.0, 100.0, 60.0, 10.0]
+
+[pfz.sst_front]
+# Thermal-front strength, expressed as SST gradient magnitude in degC per km.
+# Fronts concentrate forage and are the strongest signal in the classic PFZ
+# method, hence the highest weight. ORCA operational policy.
+anchors_degc_per_km = [0.0, 0.005, 0.015, 0.030, 0.060]
+anchors_score       = [0.0, 20.0, 60.0, 90.0, 100.0]
+
+[pfz.penalties]
+# Safety and legality dominate opportunity. These are subtracted from the
+# weighted suitability score. ORCA operational policy.
+# Applied when the composite RISK level at the candidate cell is:
+risk_moderate_penalty = 10.0
+risk_high_penalty = 45.0
+risk_critical_penalty = 100.0
+# Applied when the candidate cell falls inside a restricted/protected polygon.
+restricted_zone_penalty = 100.0
+# Applied when the candidate cell falls outside the national EEZ.
+outside_eez_penalty = 100.0
+
+[pfz.bands]
+# Presentation bands for the final 0-100 indicator.
+low_max = 35.0
+moderate_max = 65.0
+# above moderate_max is "higher potential"
+
+##############################################################################
+# ALERTS
+##############################################################################
+
+[alerts]
+# ORCA raises an alert when a forecast value crosses these thresholds within
+# the alert horizon. ORCA operational policy, anchored to DOUGLAS/BEAUFORT.
+# ORCA NEVER synthesises cyclone alerts - it only reports what a verified
+# source actually provides.
+horizon_hours = 48
+high_wave_m = 2.0
+critical_wave_m = 2.5
+high_wind_kmh = 38.0
+critical_wind_kmh = 50.0
+thunderstorm_codes = [95, 96, 99]
+
+##############################################################################
+# GEOSPATIAL
+##############################################################################
+
+[geospatial]
+default_search_radius_km = 30.0
+max_search_radius_km = 200.0
+# Candidate grid spacing when scanning an area for fishing potential.
+candidate_grid_spacing_km = 8.0
+max_candidate_cells = 240
+# A marine forecast point must be at least this far offshore to be queried,
+# because the marine API returns no data for land cells.
+min_offshore_km = 2.0
+# Maximum seaward nudge applied when a requested point falls on land.
+max_offshore_nudge_km = 25.0
+
+##############################################################################
+# CACHING - see docs/data-sources.md
+##############################################################################
+
+[cache]
+weather_ttl_seconds = 1800        # 30 min
+marine_ttl_seconds = 1800         # 30 min
+erddap_sst_ttl_seconds = 21600    # 6 h  (daily product)
+erddap_chl_ttl_seconds = 86400    # 24 h (monthly product)
+geocoding_ttl_seconds = 604800    # 7 d
+catalogue_ttl_seconds = 86400     # 24 h

@@ -1,0 +1,62 @@
+# ORCA - single-command local startup.
+#
+#   cp .env.example .env      # optional: add OpenRouter / Copernicus keys
+#   docker compose up --build
+#
+# Then run the one-off GIS preparation (downloads real Natural Earth and
+# Marine Regions data into the shared ./data volume):
+#
+#   docker compose run --rm gis-prep
+#
+# Frontend  http://localhost:3000
+# Backend   http://localhost:8000/api/health
+
+services:
+  postgis:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: orca
+      POSTGRES_PASSWORD: orca
+      POSTGRES_DB: orca
+    ports: ['5432:5432']
+    volumes: ['postgis-data:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U orca']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    ports: ['8000:8000']
+    env_file: [.env]
+    environment:
+      DATABASE_URL: postgresql+psycopg://orca:orca@postgis:5432/orca
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      postgis: {condition: service_healthy}
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+    ports: ['3000:3000']
+    environment:
+      NEXT_PUBLIC_API_BASE: http://127.0.0.1:8000
+    depends_on: [backend]
+
+  # One-off: downloads the real GIS layers with provenance sidecars.
+  gis-prep:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    volumes: ['./data:/app/data']
+    command: ['python', '/app/scripts/prepare_gis.py']
+    profiles: ['tools']
+
+volumes:
+  postgis-data:
